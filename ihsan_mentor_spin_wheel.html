@@ -1,0 +1,407 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<title>أكاديمية إحسان — عجلة تعارف الرواد الجدد</title>
+<style>
+  :root{
+    --navy:#0f2540;
+    --gold:#e0a72e;
+    --teal:#1c8c7a;
+    --coral:#e0603f;
+    --plum:#6a4c93;
+    --sky:#2e86ab;
+    --bg:#f4f1ea;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    font-family:'Tahoma','Segoe UI', Arial, sans-serif;
+    background:radial-gradient(circle at top, #17324f, var(--navy) 60%);
+    color:#fff;
+    min-height:100vh;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    padding:24px 16px 60px;
+  }
+  h1{
+    margin:6px 0 2px;
+    font-size:1.6rem;
+    text-align:center;
+  }
+  .subtitle{
+    color:#cfd9e4;
+    font-size:0.95rem;
+    margin-bottom:18px;
+    text-align:center;
+  }
+  .layout{
+    display:flex;
+    gap:36px;
+    flex-wrap:wrap;
+    justify-content:center;
+    align-items:flex-start;
+    max-width:1100px;
+    width:100%;
+  }
+  .wheel-col{
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+  }
+  .wheel-wrap{
+    position:relative;
+    width:min(420px, 88vw);
+    height:min(420px, 88vw);
+  }
+  #pointer{
+    position:absolute;
+    top:-14px;
+    left:50%;
+    transform:translateX(-50%);
+    width:0; height:0;
+    border-left:16px solid transparent;
+    border-right:16px solid transparent;
+    border-top:26px solid var(--gold);
+    filter:drop-shadow(0 2px 2px rgba(0,0,0,.4));
+    z-index:5;
+  }
+  canvas{
+    width:100%;
+    height:100%;
+    border-radius:50%;
+    box-shadow:0 0 0 8px #16324f, 0 0 0 10px var(--gold), 0 10px 30px rgba(0,0,0,.5);
+    background:#fff;
+  }
+  .hub{
+    position:absolute;
+    top:50%; left:50%;
+    transform:translate(-50%,-50%);
+    width:64px;height:64px;
+    border-radius:50%;
+    background:var(--navy);
+    border:4px solid var(--gold);
+    display:flex;align-items:center;justify-content:center;
+    font-size:1.5rem;
+    z-index:4;
+    box-shadow:0 2px 8px rgba(0,0,0,.4);
+  }
+  button{
+    font-family:inherit;
+    cursor:pointer;
+    border:none;
+    border-radius:10px;
+    padding:12px 26px;
+    font-size:1.05rem;
+    font-weight:600;
+    transition:transform .12s ease, box-shadow .12s ease;
+  }
+  button:active{ transform:scale(0.96); }
+  #spinBtn{
+    margin-top:22px;
+    background:linear-gradient(135deg,var(--gold),#f2c869);
+    color:#3a2600;
+    box-shadow:0 4px 14px rgba(224,167,46,.4);
+  }
+  #spinBtn:disabled{
+    opacity:0.5;
+    cursor:not-allowed;
+  }
+  #resetBtn{
+    margin-top:12px;
+    background:transparent;
+    color:#e6c98f;
+    border:2px solid #e6c98f;
+    padding:9px 20px;
+    font-size:0.9rem;
+  }
+  #resetBtn:hover{ background:rgba(230,201,143,.1); }
+
+  .side{
+    width:min(400px, 90vw);
+  }
+  .presenter-tracker{
+    display:flex;
+    gap:8px;
+    justify-content:center;
+    margin-bottom:16px;
+    flex-wrap:wrap;
+  }
+  .presenter-dot{
+    width:34px;height:34px;
+    border-radius:50%;
+    background:#1c3a5e;
+    border:2px solid #3a5c85;
+    display:flex;align-items:center;justify-content:center;
+    font-size:.85rem;
+    color:#9ab0c9;
+  }
+  .presenter-dot.done{
+    background:var(--teal);
+    border-color:#28b39a;
+    color:#fff;
+  }
+  .answer-box{
+    background:rgba(255,255,255,.07);
+    border:1px solid rgba(255,255,255,.15);
+    border-radius:14px;
+    padding:18px 20px;
+    min-height:110px;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    text-align:center;
+    font-size:1.15rem;
+    font-weight:600;
+    line-height:1.6;
+    margin-bottom:18px;
+  }
+  .answer-box.placeholder{
+    color:#a9b8c9;
+    font-weight:400;
+    font-size:1rem;
+    font-style:italic;
+  }
+  .log-title{
+    font-size:.85rem;
+    letter-spacing:.02em;
+    color:#9ab0c9;
+    margin:0 0 8px;
+  }
+  #log{
+    list-style:none;
+    margin:0; padding:0;
+    display:flex;
+    flex-direction:column;
+    gap:8px;
+    max-height:260px;
+    overflow-y:auto;
+  }
+  #log li{
+    background:rgba(255,255,255,.05);
+    border-right:3px solid var(--gold);
+    padding:8px 12px;
+    border-radius:6px;
+    font-size:.9rem;
+    color:#dfe7ef;
+  }
+  .empty-note{
+    text-align:center;
+    color:#9ab0c9;
+    font-size:.85rem;
+    padding:20px 0;
+  }
+  footer{
+    margin-top:30px;
+    color:#7f93a9;
+    font-size:.8rem;
+    text-align:center;
+  }
+</style>
+</head>
+<body>
+
+<h1>🎙️ أكاديمية إحسان — عجلة تعارف الرواد الجدد</h1>
+<div class="subtitle">أدِر العجلة ليظهر سؤالك، أجب عليه، ثم اضغط "إعادة التعيين" للمقدّم التالي.</div>
+
+<div class="presenter-tracker" id="tracker"></div>
+
+<div class="layout">
+  <div class="wheel-col">
+    <div class="wheel-wrap">
+      <div id="pointer"></div>
+      <canvas id="wheel" width="500" height="500"></canvas>
+      <div class="hub">🎯</div>
+    </div>
+    <button id="spinBtn">🌀 دوران</button>
+    <button id="resetBtn">↺ إعادة التعيين للمقدّم التالي</button>
+  </div>
+
+  <div class="side">
+    <div class="log-title">سؤالك</div>
+    <div class="answer-box placeholder" id="answerBox">اضغط "دوران" لإظهار سؤالك…</div>
+
+    <div class="log-title">الأسئلة التي طُرحت في هذه الجولة</div>
+    <ul id="log"></ul>
+    <div class="empty-note" id="emptyNote">لم يُطرح أي سؤال بعد — بالتوفيق!</div>
+  </div>
+</div>
+
+<footer>صُمم لاجتماع انطلاق الرواد الجدد في أكاديمية إحسان 🌱</footer>
+
+<script>
+const ALL_QUESTIONS = [
+  "لو كان أسلوبك كرائد قوة خارقة، ماذا ستكون؟ وما هي 'قصة الشرير' الخاصة بك؟",
+  "ما الدرس الذي تتمنى لو تعلمته قبل أن تبلغ الثامنة عشرة؟",
+  "شاركنا معلومة طريفة عنك لا علاقة لها بدورك كرائد إطلاقاً.",
+  "لو استطعت إرسال رسالة نصية واحدة فقط لنفسك في مرحلة المراهقة، ماذا ستكتب؟",
+  "ما المهارة أو الهواية التي تفتخر بها سرّاً (أو ليس سرّاً)؟",
+  "صف نفسك بثلاث كلمات — يجب أن تكون إحداها مضحكة.",
+  "ما الذي جعلك تقول 'نعم' لتصبح رائداً في أكاديمية إحسان؟",
+  "لو كنت المستفيد لمدة يوم واحد، ما الشيء الذي تتمنى أن يعرفه رائدك عنك؟",
+  "ما أفضل نصيحة قدّمها لك أحد الرواد في حياتك؟ وهل استمعت لها فعلاً؟",
+  "لو كانت لحياتك الآن أغنية خاصة، ماذا ستكون ولماذا؟"
+];
+
+const COLORS = ["#e0a72e","#1c8c7a","#e0603f","#6a4c93","#2e86ab","#c2185b","#4d8c57","#b8860b","#3a5c85","#a05a2c"];
+
+let remaining = [...ALL_QUESTIONS.keys()]; // indices into ALL_QUESTIONS
+let currentRotation = 0;
+let spinning = false;
+let presenterCount = 0;
+const TOTAL_PRESENTERS = 5;
+
+const canvas = document.getElementById('wheel');
+const ctx = canvas.getContext('2d');
+const spinBtn = document.getElementById('spinBtn');
+const resetBtn = document.getElementById('resetBtn');
+const answerBox = document.getElementById('answerBox');
+const logList = document.getElementById('log');
+const emptyNote = document.getElementById('emptyNote');
+const tracker = document.getElementById('tracker');
+
+function buildTracker(){
+  tracker.innerHTML = '';
+  for(let i=1;i<=TOTAL_PRESENTERS;i++){
+    const d = document.createElement('div');
+    d.className = 'presenter-dot' + (i<=presenterCount ? ' done' : '');
+    d.textContent = i<=presenterCount ? '✓' : i;
+    tracker.appendChild(d);
+  }
+}
+
+function drawWheel(){
+  const n = remaining.length;
+  const cx = canvas.width/2, cy = canvas.height/2, r = canvas.width/2 - 6;
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+
+  if(n === 0){
+    ctx.fillStyle = '#eee';
+    ctx.beginPath();
+    ctx.arc(cx,cy,r,0,Math.PI*2);
+    ctx.fill();
+    ctx.fillStyle = '#333';
+    ctx.font = 'bold 22px Tahoma';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('انتهت الأسئلة! 🎉', cx, cy);
+    return;
+  }
+
+  const arc = (Math.PI*2)/n;
+  ctx.save();
+  ctx.translate(cx,cy);
+  ctx.rotate(currentRotation);
+
+  for(let i=0;i<n;i++){
+    const start = i*arc;
+    const end = start+arc;
+    ctx.beginPath();
+    ctx.moveTo(0,0);
+    ctx.arc(0,0,r,start,end);
+    ctx.closePath();
+    ctx.fillStyle = COLORS[i % COLORS.length];
+    ctx.fill();
+    ctx.strokeStyle = '#fff';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
+    // label
+    ctx.save();
+    ctx.rotate(start+arc/2);
+    ctx.textAlign = 'right';
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = '#fff';
+    ctx.font = 'bold 20px Tahoma';
+    ctx.fillText('س' + (remaining[i]+1), r-16, 0);
+    ctx.restore();
+  }
+  ctx.restore();
+}
+
+function easeOutCubic(t){ return 1 - Math.pow(1-t, 3); }
+
+function spin(){
+  if(spinning || remaining.length === 0) return;
+  spinning = true;
+  spinBtn.disabled = true;
+
+  const n = remaining.length;
+  const arc = (Math.PI*2)/n;
+  const pickIdx = Math.floor(Math.random()*n); // index within `remaining`
+  const targetSegCenter = pickIdx*arc + arc/2;
+  const extraSpins = 5 + Math.floor(Math.random()*3); // 5-7 full turns
+  let finalRotation = (-Math.PI/2 - targetSegCenter) + extraSpins*Math.PI*2;
+
+  const startRotation = currentRotation;
+  const totalDelta = finalRotation - (startRotation % (Math.PI*2)) ;
+  const delta = totalDelta > 0 ? totalDelta : totalDelta + extraSpins*Math.PI*2;
+
+  const duration = 3800;
+  const startTime = performance.now();
+  const from = startRotation;
+  const to = startRotation + delta;
+
+  function animate(now){
+    const elapsed = now - startTime;
+    const t = Math.min(elapsed/duration, 1);
+    const eased = easeOutCubic(t);
+    currentRotation = from + (to-from)*eased;
+    drawWheel();
+    if(t < 1){
+      requestAnimationFrame(animate);
+    } else {
+      currentRotation = to % (Math.PI*2);
+      finishSpin(pickIdx);
+    }
+  }
+  requestAnimationFrame(animate);
+}
+
+function finishSpin(pickIdx){
+  const qIndex = remaining[pickIdx];
+  const questionText = ALL_QUESTIONS[qIndex];
+
+  answerBox.classList.remove('placeholder');
+  answerBox.textContent = "س" + (qIndex+1) + ": " + questionText;
+
+  const li = document.createElement('li');
+  li.textContent = "س" + (qIndex+1) + " — " + questionText;
+  logList.prepend(li);
+  emptyNote.style.display = 'none';
+
+  remaining.splice(pickIdx,1);
+  drawWheel();
+
+  spinning = false;
+  spinBtn.disabled = remaining.length === 0;
+}
+
+function resetForNextPresenter(){
+  remaining = [...ALL_QUESTIONS.keys()];
+  currentRotation = 0;
+  spinning = false;
+  spinBtn.disabled = false;
+  answerBox.classList.add('placeholder');
+  answerBox.textContent = "اضغط \"دوران\" لإظهار سؤالك…";
+  logList.innerHTML = '';
+  emptyNote.style.display = 'block';
+
+  if(presenterCount < TOTAL_PRESENTERS){
+    presenterCount++;
+  } else {
+    presenterCount = 0; // start a fresh round of 5 if reset again
+  }
+  buildTracker();
+  drawWheel();
+}
+
+spinBtn.addEventListener('click', spin);
+resetBtn.addEventListener('click', resetForNextPresenter);
+
+buildTracker();
+drawWheel();
+</script>
+</body>
+</html>
